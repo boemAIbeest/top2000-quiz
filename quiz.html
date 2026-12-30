@@ -215,12 +215,12 @@ function onthul() { // tweede druk op de knop slaat de spanning over
   const rol = setInterval(() => rollers.forEach(p => p.textContent = 1 + Math.floor(Math.random() * 999)), 60);
   spanning = {uit, wachters, rol, sinds: Date.now()};
   app.classList.add("spanning");
-  roffel(uit, 0, 3.4, .12, .75);
+  roffel(uit, 0, 2.1, .12, .75);
   let t = 0, n = 0; // het zoeklicht springt heen en weer en wordt steeds trager
-  while (t < 3300) { const kant = n % 2; na(t, () => licht(kant)); t += 110 + n * 26; n++; }
-  na(3400, () => licht(-1));
-  na(3900, () => { roffel(uit, 0, 1.7, .25, .95); kaarten.forEach(k => k.classList.add("licht")); }); // beide in het licht
-  na(5800, onthul); // en beide nummers vallen op hetzelfde moment
+  while (t < 2000) { const kant = n % 2; na(t, () => licht(kant)); t += 100 + n * 26; n++; }
+  na(2100, () => licht(-1));
+  na(2400, () => { roffel(uit, 0, 1.2, .25, .95); kaarten.forEach(k => k.classList.add("licht")); }); // beide in het licht
+  na(3700, onthul); // en beide nummers vallen op hetzelfde moment
 }
 
 /* ---------- navigatie ---------- */
