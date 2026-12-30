@@ -35,7 +35,7 @@ const stap = () => S.r < 0 ? {t: "home"} : STAPPEN[S.r][S.stap];
 const clips = {}; // sleutel: {tijd, klaar: belofte van een Audio}
 let nu = null;    // wat er speelt: {key, a, eind}
 function bron(key) {
-  if (key.startsWith("top-")) return {url: "https://audio-ssl.itunes.apple.com/itunes-assets/" + RONDES.find(r => r.type === "top10").items.find(x => "top-" + x.p === key).m + ".plus.aac.p.m4a", start: 0, duur: SAMPLE_SECONDEN};
+  if (key.startsWith("top-")) { const x = RONDES.find(r => r.type === "top10").items.find(x => "top-" + x.p === key); return {url: x.url || "https://audio-ssl.itunes.apple.com/itunes-assets/" + x.m + ".plus.aac.p.m4a", start: x.start || 0, duur: x.duur || SAMPLE_SECONDEN, uit: x.uit}; }
   if (key.startsWith("mixer-")) { const l = RONDES.find(r => r.type === "mixer").items[key.slice(6)]; return {url: l.url && "https://audio-ssl.itunes.apple.com/itunes-assets/" + l.url + ".plus.aac.p.m4a", deezer: l.deezer, start: l.in, duur: 6, uit: .7}; }
   return typeof SAMPLES === "undefined" ? null : SAMPLES[key];
 }
@@ -97,8 +97,16 @@ function toonSpeelt() {
 setInterval(() => { // stopt op tijd en laat het begin kort opkomen en het eind wegsterven
   if (!nu || !nu.eind) return;
   const over = Math.min(nu.eind, nu.a.duration || Infinity) - nu.a.currentTime;
-  if (over <= .03 || nu.a.ended) stil(); else nu.a.volume = Math.max(0, Math.min(1, over / nu.uit, .15 + (nu.a.currentTime - nu.begin) / .35));
+  if (over <= .03 || nu.a.ended) { const key = nu.key; stil(); toonNaSample(key); } else nu.a.volume = Math.max(0, Math.min(1, over / nu.uit, .15 + (nu.a.currentTime - nu.begin) / .35));
 }, 50);
+
+// Is een sample uit de top 10 helemaal afgespeeld, dan verschijnt het nummer vanzelf. Zelf op Stop drukken doet dat niet.
+let vanzelf = 0;
+function toonNaSample(key) {
+  const s = stap();
+  if (scores || s.t !== "top10" || s.f || key !== "top-" + s.x.p) return;
+  naar(S.r, S.stap + 1); vanzelf = Date.now();
+}
 
 /* ---------- klok ---------- */
 let klok = {over: 0, eind: 0}, ctx;
@@ -239,6 +247,7 @@ function toonScores() {
   stopSpanning(); stil(); scores = !scores; volgorde = null; wissel(teken);
 }
 function volgende() {
+  if (Date.now() - vanzelf < 900) return; // je drukte net terwijl het nummer vanzelf verscheen
   if (scores) return toonScores();
   if (stap().t === "hoger" && !stap().f) return onthul();
   if (S.r < 0) return naar(Math.max(0, RONDES.findIndex((_, n) => !S.klaar.includes(n))), 0);

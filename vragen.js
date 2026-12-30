@@ -2,14 +2,14 @@
 // Posities: NPO Radio 2 Top 2000, editie 2026. Lager getal = hoger in de lijst.
 const SAMPLE_SECONDEN = 12; // lengte van de samples in de top 10, maximaal 30
 const RONDES = [
- // p = positie, m = adres van de sample
+ // p = positie, m = adres van de sample bij Apple (of url = volledig adres), start en duur = welk stuk je hoort
  {type:"top10", naam:"De top 10",
   kort:"Schrijf de tien hoogste nummers van dit jaar op. Daarna onthullen we ze van 10 naar 1.",
   punten:"1 punt per goed nummer, een shotje per misser",
   klein:"Verdeel de shotjes over je team, fris mag ook.",
   schrijf:"Schrijf met je team de top 10 van 2026 op", schrijfKort:"De volgorde maakt niet uit.", tijd:180, items:[
-   {t:"Jolene",a:"Dolly Parton",p:10,m:"AudioPreview221/v4/fc/bf/b6/fcbfb6fa-5293-1bb8-f250-7feaf5183892/mzaf_10820724967096911306"},
-   {t:"Wish You Were Here",a:"Pink Floyd",p:9,m:"AudioPreview221/v4/ca/73/b0/ca73b075-9f43-5ba2-4a9c-494d2e2b1d6e/mzaf_16835053037302358726"},
+   {t:"Jolene",a:"Dolly Parton",p:10,url:"https://p.scdn.co/mp3-preview/dd703b76c54a7467f6a78861aa1500b541b7e6b8",start:8.9,duur:8.5,uit:.6},
+   {t:"Wish You Were Here",a:"Pink Floyd",p:9,url:"https://p.scdn.co/mp3-preview/0edff8bd71d0208db995fe9aa54ed05b0cc2eaf9",start:1.9,duur:13.8,uit:.8},
    {t:"Stairway to Heaven",a:"Led Zeppelin",p:8,m:"AudioPreview211/v4/a2/e9/c8/a2e9c8fb-e282-9e9d-b5f9-d44fadb07e1e/mzaf_13939222705716798166"},
    {t:"Roller Coaster",a:"Danny Vera",p:7,m:"AudioPreview221/v4/0e/71/02/0e7102b0-7e8f-bef2-f036-1e12543905e3/mzaf_14445482226567926523"},
    {t:"Avond",a:"Boudewijn de Groot",p:6,m:"AudioPreview211/v4/78/28/8e/78288ea9-b7fb-1e2b-b9ea-a5c44cf558a6/mzaf_10609600025218390578"},
@@ -17,7 +17,7 @@ const RONDES = [
    {t:"Fix You",a:"Coldplay",p:4,m:"AudioPreview221/v4/e5/42/e3/e542e340-a45c-695e-e0b8-6155e222ebc0/mzaf_14955746616030397665"},
    {t:"Hotel California",a:"Eagles",p:3,m:"AudioPreview211/v4/7b/7d/84/7b7d84d1-52e9-7fac-0a4b-8fde4dc5acaa/mzaf_3506302354204978680"},
    {t:"Piano Man",a:"Billy Joel",p:2,m:"AudioPreview211/v4/8e/e4/51/8ee451b3-a74e-25fa-be4e-09ce04a39df0/mzaf_13595078232063121698"},
-   {t:"Bohemian Rhapsody",a:"Queen",p:1,m:"AudioPreview221/v4/4b/83/09/4b8309c3-e3b2-10bd-ea80-ec017d832503/mzaf_9752264660400108875"}]},
+   {t:"Bohemian Rhapsody",a:"Queen",p:1,m:"AudioPreview211/v4/e5/0d/39/e50d39be-3ad2-e90a-9bab-563b556c7bbb/mzaf_5737442865948454180",start:16.2,duur:13.6}]},
 
  // a = links, b = rechts: [titel, artiest, positie, sleutel in samples.js]
  {type:"hoger", naam:"Hoger of lager",
