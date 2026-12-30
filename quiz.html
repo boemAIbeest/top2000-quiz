@@ -200,7 +200,7 @@ function stopSpanning() {
   spanning.uit.gain.value = 0; spanning.uit.disconnect(); spanning = null;
   app.classList.remove("spanning");
   document.querySelectorAll(".rol").forEach(e => e.remove());
-  document.querySelectorAll(".duo section").forEach(e => e.classList.remove("licht", "vast"));
+  document.querySelectorAll(".duo section").forEach(e => e.classList.remove("licht"));
 }
 function onthul() { // tweede druk op de knop slaat de spanning over
   if (spanning && Date.now() - spanning.sinds < 900) return; // een dubbelklik telt als één druk
@@ -208,20 +208,19 @@ function onthul() { // tweede druk op de knop slaat de spanning over
   if (spanning || kaal) { ctx = ctx || new AudioContext(); ctx.resume(); stopSpanning(); klap = true; naar(S.r, S.stap + 1); klap = false; return finaleKlap(); }
   stil(); ctx = ctx || new AudioContext(); ctx.resume();
   const uit = ctx.createGain(); uit.connect(ctx.destination);
-  const kaarten = [...document.querySelectorAll(".duo section")], x = stap().x, wachters = [];
+  const kaarten = [...document.querySelectorAll(".duo section")], wachters = [];
   const na = (ms, fn) => wachters.push(setTimeout(fn, ms));
-  const rollers = kaarten.map(k => { const p = document.createElement("p"); p.className = "shrik positie rol"; p.setAttribute("aria-hidden", "true"); k.querySelector(".hoes").prepend(p); return p; });
+  const rollers = kaarten.map(k => { const p = document.createElement("p"); p.className = "shrik positie rol"; p.setAttribute("aria-hidden", "true"); k.querySelector(".boven").append(p); return p; });
   const licht = n => kaarten.forEach((k, i) => k.classList.toggle("licht", i === n));
-  const rol = setInterval(() => rollers.forEach(p => { if (!p.dataset.klaar) p.textContent = 1 + Math.floor(Math.random() * 999); }), 60);
+  const rol = setInterval(() => rollers.forEach(p => p.textContent = 1 + Math.floor(Math.random() * 999)), 60);
   spanning = {uit, wachters, rol, sinds: Date.now()};
   app.classList.add("spanning");
   roffel(uit, 0, 3.4, .12, .75);
   let t = 0, n = 0; // het zoeklicht springt heen en weer en wordt steeds trager
   while (t < 3300) { const kant = n % 2; na(t, () => licht(kant)); t += 110 + n * 26; n++; }
   na(3400, () => licht(-1));
-  na(3900, () => { rollers[0].dataset.klaar = 1; rollers[0].textContent = x.a[2]; kaarten[0].classList.add("vast", "licht"); dreun(uit); });
-  na(4400, () => { roffel(uit, 0, 1.5, .25, .95); kaarten[1].classList.add("licht"); });
-  na(6200, onthul);
+  na(3900, () => { roffel(uit, 0, 1.7, .25, .95); kaarten.forEach(k => k.classList.add("licht")); }); // beide in het licht
+  na(5800, onthul); // en beide nummers vallen op hetzelfde moment
 }
 
 /* ---------- navigatie ---------- */
@@ -236,6 +235,7 @@ function naar(r, n) {
   scrollTo(0, 0);
   if (s.t === "winnaar" && S.teams.some(t => t.p > 0)) window.FX?.confetti?.();
   if (s.t === "hoger") [s.x.a, s.x.b].forEach(([,,, k]) => laad(k).then(() => { delete mis[k]; toonSpeelt(); }, e => { if (stap() !== s || nu) return; mis[k] = true; toonSpeelt(); meld(foutTekst(e)); }));
+  haalHoezen();
   if (s.t === "top10") { const v = R().items[s.i + 1]; if (v) laad("top-" + v.p); }
   if (S.r >= 0 && R().type === "mixer") window.MIXER?.laad(deezerLink).catch(() => {});
   if (S.r >= 0 && R().type === "top10" && (s.t === "titel" || s.t === "schrijf")) window.MIX?.laad(deezerLink).catch(() => {});
@@ -318,6 +318,12 @@ const PIC = {
   kleiner: `<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>`
 };
 const icoon = (naam, klasse = "") => `<svg class="ico ${klasse || (naam === "speel" || naam === "stop" ? "vol" : "")}" viewBox="0 0 24 24" aria-hidden="true">${PIC[naam]}</svg>`;
+// De originele hoes bij een liedje. Laadt hij niet, dan verdwijnt het plaatje.
+const hoesUrl = t => typeof HOEZEN === "undefined" ? "" : HOEZEN[t] || "";
+const hoes = t => hoesUrl(t) ? `<img class="cover" src="${hoesUrl(t)}" alt="Hoes van ${esc(t)}">` : "";
+document.addEventListener("error", e => e.target.matches?.("img.cover") && e.target.remove(), true);
+const vooraf = {}; // hoezen van deze ronde alvast ophalen, zodat ze meteen in beeld staan
+const haalHoezen = () => R() && R().items.flatMap(x => x.a?.[0] && Array.isArray(x.a) ? [x.a[0], x.b[0]] : [x.t]).forEach(t => { if (hoesUrl(t) && !vooraf[t]) (vooraf[t] = new Image()).src = hoesUrl(t); });
 // De plaat heeft vier tracks, van buiten naar binnen. Track `nu` licht op.
 const ring = r => `<circle class="groef" cx="200" cy="200" r="${r}"/>`;
 const plaat = ({label = "", nu = -1, klasse = ""} = {}) => `<svg class="plaat ${klasse}" viewBox="0 0 400 400" aria-hidden="true"><circle class="vinyl" cx="200" cy="200" r="199"/>${ring(198)}${[[188, 164], [155, 131], [122, 98], [89, 77]].map(([van, tot], n) => { let g = ""; for (let r = van; r >= tot; r -= 6) g += ring(r); return `<g class="${n === nu ? "nu" : ""}">${g}</g>`; }).join("")}<path class="glans" d="M200 200 71 47A200 200 0 0 1 134 11ZM200 200 329 353A200 200 0 0 1 266 389Z"/><circle class="label" cx="200" cy="200" r="66"/>${label === "" ? `<circle class="gat" cx="200" cy="200" r="7"/>` : `<text x="200" y="228">${label}</text>`}</svg>`;
@@ -340,10 +346,10 @@ const DIA = {
   titel: () => `<div class="kop"><b>Ronde ${S.r + 1} van ${RONDES.length}</b></div><div class="mid titel"><h1 class="${kopLetter(R().naam)} ${/\S{10}/.test(R().naam) ? "lang" : ""}">${esc(R().naam)}</h1><p class="lead">${esc(R().kort)}</p><p class="lead accent">${esc(R().punten)}</p>${R().klein ? `<p class="dim">${esc(R().klein)}</p>` : ""}</div>${plaat({label: S.r + 1, nu: S.r, klasse: "decor"})}`,
   schrijf: () => `${kop("")}<div class="mid schrijf"><h1 class="${kopLetter(R().schrijf)}">${esc(R().schrijf)}</h1><p class="lead">${esc(R().schrijfKort)}</p>${klokje}</div>`,
   top10: ({x, f, ...s}) => `${teller(s)}<div class="fin"><ol>${[...R().items].reverse().map(y => { const open = y.p > x.p || (y.p === x.p && f); return `<li class="${open ? "open" : ""} ${y.p === x.p ? "now" : ""}"><b>${y.p}</b><p>${open ? `${esc(y.t)}<small>${esc(y.a)}</small>` : ""}</p></li>`; }).join("")}</ol>
-    <aside data-clip="top-${x.p}">${plaat({label: x.p, nu: S.r})}<div>${f ? `<h2 class="${kopLetter(x.t)}">${esc(x.t)}</h2><p class="lead">${esc(x.a)}</p>` : `<h2>Welk nummer staat op ${x.p}?</h2>`}${speelKnop("top-" + x.p, "Speel sample")}</div></aside></div>`,
+    <aside data-clip="top-${x.p}">${plaat({label: x.p, nu: S.r})}${f ? hoes(x.t) : ""}<div>${f ? `<h2 class="${kopLetter(x.t)}">${esc(x.t)}</h2><p class="lead">${esc(x.a)}</p>` : `<h2>Welk nummer staat op ${x.p}?</h2>`}${speelKnop("top-" + x.p, "Speel sample")}</div></aside></div>`,
   luister: () => `${kop("")}<div class="mid schrijf"><h1>Pennen neer, luister goed!</h1><p class="lead">${R().items.length} liedjes in één minuut. Onthoud er zoveel mogelijk.</p>${klokje}</div>`,
   mixer: s => `${teller(s)}<ol class="titellijst">${R().items.map((y, i) => `<li class="${i <= s.i ? "open" : ""} ${i === s.i ? "now" : ""}"><b>${i + 1}</b>${i <= s.i ? `<p>${esc(y.t)}</p>` : ""}</li>`).join("")}</ol><div class="onder" data-clip="mixer-${s.i}">${speelKnop("mixer-" + s.i, "Speel dit stukje")}<button data-a="nogeens">Speel de mix nog eens</button><p class="lead">${esc(s.x.a)}${window.MIXER?.mist.includes(s.x.t) ? " (viel weg in de mix)" : ""}</p></div>`,
-  hoger: ({x, f, ...s}) => `${teller(s)}<div class="duo">${[x.a, x.b].map(([t, a, p, key]) => `<section data-clip="${key}" class="${f && p === Math.min(x.a[2], x.b[2]) ? "win" : ""}"><div class="schuif">${plaat()}</div><div class="hoes">${f ? `<p class="shrik positie" data-van="2000">${p}</p>` : ""}<h2 class="${kopLetter(t)}">${esc(t)}</h2><p class="lead">${esc(a)}</p>${speelKnop(key, (typeof SAMPLES !== "undefined" && SAMPLES[key]?.knop) || "Speel refrein")}</div></section>`).join("")}</div>`,
+  hoger: ({x, f, ...s}) => `${teller(s)}<div class="duo">${[x.a, x.b].map(([t, a, p, key]) => `<section data-clip="${key}" class="${f && p === Math.min(x.a[2], x.b[2]) ? "win" : ""}"><div class="schuif">${plaat()}</div><div class="hoes"><div class="boven">${hoes(t)}${f ? `<p class="shrik positie" data-van="2000">${p}</p>` : ""}</div><h2 class="${kopLetter(t)}">${esc(t)}</h2><p class="lead">${esc(a)}</p>${speelKnop(key, (typeof SAMPLES !== "undefined" && SAMPLES[key]?.knop) || "Speel refrein")}</div></section>`).join("")}</div>`,
   quiz: ({x, f, ...s}) => `${teller(s)}<h1 class="vraag sans">${esc(x.v)}</h1><ol class="keuze">${x.k.map((k, n) => `<li class="${f ? ("ABCD"[n] === x.goed ? "win" : "uit") : ""}"><b>${"ABCD"[n]}</b><span>${esc(k)}</span></li>`).join("")}</ol><div class="onder">${f ? `<p>${esc(x.weetje)}</p>` : klokje}</div>`,
   punten: () => kop(esc(R().punten)) + standHtml(`Punten na ronde ${S.r + 1}`),
   scores: () => standHtml("Scores"),

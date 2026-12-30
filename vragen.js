@@ -66,6 +66,6 @@ const RONDES = [
     k:["Hotel California","Stairway to Heaven","Imagine","Roller Coaster"], goed:"B",
     weetje:"De andere drie wel: in 2010 en 2014, in 2015 en in 2020."},
    {v:"Hoe vaak stond Bohemian Rhapsody op 1 in 28 edities?",
-    k:["13 keer","18 keer","23 keer","28 keer"], goed:"C",
+    k:["18 keer","20 keer","23 keer","28 keer"], goed:"C",
     weetje:"Sinds 2021 staat het nummer weer elk jaar op 1."}]}
 ];

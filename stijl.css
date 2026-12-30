@@ -142,13 +142,15 @@ form p{grid-column:1/-1;min-height:1.3em;font-size:1.8rem;font-weight:700}
 .fin small{margin-left:1.2rem;font-size:2rem;font-weight:500;color:var(--muted-foreground)}
 .fin aside{display:flex;flex-direction:column;justify-content:space-between;gap:1.6rem;min-width:0}
 .fin .plaat{width:34rem;margin:-18rem -6rem 0 auto}
+.fin aside{position:relative}
+.fin .cover{position:absolute;top:0;left:0;width:17.5rem}
 .fin h2{font-size:3.6rem}
 .fin aside div{display:grid;gap:.8rem;justify-items:start}
 .fin aside button{margin-top:.8rem;font-size:2.2rem;min-height:5.6rem;padding:1.2rem 2.4rem}
 
 /* duel: een hoes met de plaat erachter */
 .duo{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:3.2rem;align-items:center}
-.duo section{position:relative;display:grid;height:100%;max-height:44rem;min-width:0}
+.duo section{position:relative;display:grid;grid-template-rows:minmax(0,1fr);height:100%;max-height:44rem;min-width:0}
 .duo .schuif{position:absolute;top:calc(50% - 17rem);transition:transform .5s var(--uit)}
 .duo .plaat{width:34rem}
 .duo section:first-child{padding-left:9rem}
@@ -157,11 +159,14 @@ form p{grid-column:1/-1;min-height:1.3em;font-size:1.8rem;font-weight:700}
 .duo section:last-child .schuif{right:6rem}
 .duo section:first-child.speelt .schuif{transform:translateX(-8rem)}
 .duo section:last-child.speelt .schuif{transform:translateX(8rem)}
-.hoes{position:relative;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:1.2rem;padding:3.2rem;background:var(--card);color:var(--card-foreground);border-radius:var(--rond-m)}
+.hoes{position:relative;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:1.2rem;padding:2.4rem;background:var(--card);color:var(--card-foreground);border-radius:var(--rond-m)}
 .hoes h2{font-size:4rem}
 .hoes .lead{font-size:2.4rem}
 .hoes button{align-self:start;margin-top:.8rem;font-size:2.2rem;min-height:5.6rem;padding:1.2rem 2.4rem}
-.hoes .positie{margin-bottom:auto;font-size:9.6rem;line-height:.8}
+.boven{position:relative;flex:1;min-height:0;display:flex;align-items:flex-start}
+.cover{display:block;aspect-ratio:1;object-fit:cover;border-radius:var(--rond-s);background:var(--muted)}
+.boven .cover{position:absolute;top:0;left:0;height:100%;max-height:15.5rem}
+.hoes .positie{margin-left:auto;font-size:5.8rem;line-height:.9;font-variant-numeric:tabular-nums}
 .win .hoes{background:var(--accent);color:var(--accent-foreground)}
 .win .hoes button{background:var(--accent-foreground);color:var(--accent)}
 .win .hoes :focus-visible{outline-color:var(--accent-foreground)}
@@ -230,7 +235,6 @@ form p{grid-column:1/-1;min-height:1.3em;font-size:1.8rem;font-weight:700}
 .spanning .duo section{filter:brightness(.32);transition:filter .12s,transform .12s}
 .spanning .duo section.licht{filter:none;transform:scale(1.03)}
 .spanning .rol{opacity:.55}
-.spanning .vast .rol{opacity:1;animation:inslag .35s var(--uit)}
 .duo section:has(~ .win),.duo .win ~ section{opacity:.72}
 @media (prefers-reduced-motion:no-preference){
   .klap::after{content:"";position:fixed;inset:0;z-index:5;pointer-events:none;background:#fff3d6;animation:flits .55s ease-out both}
@@ -296,7 +300,9 @@ form p{grid-column:1/-1;min-height:1.3em;font-size:1.8rem;font-weight:700}
   .klap .duo section.win .schuif{animation:none!important}
   .hoes{min-height:22rem;padding:1.6rem}
   .hoes h2{font-size:3.2rem}
-  .hoes .positie{font-size:6.4rem}
+  .hoes .positie{font-size:5.6rem}
+  .boven{flex:none;height:11rem}
+  .fin .cover{top:8rem;width:14rem}
   .hoes button,.fin aside button{font-size:1.8rem;padding:.8rem 1.6rem}
   .vraag{font-size:2.8rem}
   .keuze{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:.8rem;flex:none}
