@@ -1,22 +1,22 @@
 // De mixtape bij de klok van 3 minuten in ronde 1.
+// Elk stuk loopt tot na de drop of tot het einde van de zin. Take On Me vult de rest van de klok.
 // `in` = eerste tel van het refrein, `uit` = tel waarop het volgende liedje invalt (seconden in het fragment).
 // De liedjes worden live van Apple en Deezer gehaald en in de browser gemixt. Er wordt geen muziek opgeslagen.
 const APPLE = "https://audio-ssl.itunes.apple.com/itunes-assets/";
 const MIXTAPE = [
   {t:"I Want It That Way", a:"Backstreet Boys", bpm:99.08, in:5.72, uit:20.26, url:"AudioPreview211/v4/12/cd/f8/12cdf81c-f174-cd45-9a56-9b2388df9e63/mzaf_2642298639219088626"},
-  {t:"Wannabe", a:"Spice Girls", bpm:110, in:8.54, uit:21.63, url:"AudioPreview211/v4/76/15/ef/7615ef0c-0db4-93ec-992b-05fa55745c4a/mzaf_2018813520783989466"},
-  {t:"Never Gonna Give You Up", a:"Rick Astley", bpm:113.45, in:.62, uit:13.29, url:"AudioPreview221/v4/f4/df/d0/f4dfd0bf-357f-558c-07b3-7b59400fff62/mzaf_11202855818963280395"},
-  {t:"I Wanna Dance with Somebody", a:"Whitney Houston", bpm:118.88, in:15.06, uit:29.19, deezer:75981528},
-  {t:"One More Time", a:"Daft Punk", bpm:122.81, in:4.63, uit:16.36, deezer:3157685},
-  {t:"Y.M.C.A.", a:"Village People", bpm:127.09, in:14.80, uit:28.03, url:"AudioPreview221/v4/ba/d4/f8/bad4f867-7741-8f3f-720a-a41835e0bf72/mzaf_7671034670120278334"},
-  {t:"Sweet Caroline", a:"Neil Diamond", bpm:128.89, in:14.82, uit:29.65, deezer:529949731},
-  {t:"Don't You Worry Child", a:"Swedish House Mafia", bpm:128.98, in:.61, uit:11.72, url:"AudioPreview211/v4/42/a2/38/42a238aa-09e3-f9d8-27fd-4812ddfd20a1/mzaf_13908743069461169858"},
-  {t:"Freed from Desire", a:"Gala", bpm:128.98, in:14.77, uit:25.94, url:"AudioPreview125/v4/0c/b0/a9/0cb0a93b-2819-6d56-6da8-11e4cb2ba83c/mzaf_2805082737931344937"},
-  {t:"I'm Gonna Be (500 Miles)", a:"The Proclaimers", bpm:131.89, in:6.74, uit:17.66, url:"AudioPreview211/v4/f6/25/b5/f625b5c9-57ff-6118-1bc1-e7f0eec6d961/mzaf_5942608984113692800"},
-  {t:"Boom, Boom, Boom, Boom!!", a:"Vengaboys", bpm:138.5, in:-.03, uit:13.83, url:"AudioPreview221/v4/88/af/43/88af4376-34c7-f897-0b77-914257ed1e5d/mzaf_1271337608534507316"},
-  {t:"Links Rechts", a:"Snollebollekes", bpm:150, in:13.55, uit:26.35, url:"AudioPreview211/v4/8f/96/fa/8f96fa12-2ce3-e746-fbb5-439f18a71a85/mzaf_12072479598652240739"},
-  {t:"Take On Me", a:"a-ha", bpm:169.13, in:.07, uit:11.42, url:"AudioPreview221/v4/c4/ed/28/c4ed2806-14ff-8a6c-b22f-fde872f8a5d8/mzaf_7191743939498691729"},
-  {t:"Blinding Lights", a:"The Weeknd", bpm:171.02, in:1.46, uit:23.92, url:"AudioPreview211/v4/0c/c5/03/0cc503b5-9299-b207-a13c-ba5358733c56/mzaf_18217607061023109918"},
+  {t:"Wannabe", a:"Spice Girls", bpm:110, in:8.645, uit:17.372, url:"AudioPreview211/v4/76/15/ef/7615ef0c-0db4-93ec-992b-05fa55745c4a/mzaf_2018813520783989466"},
+  {t:"Never Gonna Give You Up", a:"Rick Astley", bpm:113.45, in:0.725, uit:15.534, url:"AudioPreview221/v4/f4/df/d0/f4dfd0bf-357f-558c-07b3-7b59400fff62/mzaf_11202855818963280395"},
+  {t:"I Wanna Dance with Somebody", a:"Whitney Houston", bpm:118.88, in:7.28, uit:23.434, url:"AudioPreview221/v4/c7/46/94/c746949b-a6c4-de36-8676-50a7342d11a5/mzaf_1221210970546510195"},
+  {t:"One More Time", a:"Daft Punk", bpm:122.81, in:14.968, uit:28.647, deezer:3157685},
+  {t:"Y.M.C.A.", a:"Village People", bpm:127.09, in:14.8, uit:22.354, url:"AudioPreview221/v4/ba/d4/f8/bad4f867-7741-8f3f-720a-a41835e0bf72/mzaf_7671034670120278334"},
+  {t:"Sweet Caroline", a:"Neil Diamond", bpm:128.89, in:14.82, uit:29.7, deezer:529949731},
+  {t:"Don't You Worry Child", a:"Swedish House Mafia", bpm:128.98, in:9.617, uit:24.503, url:"AudioPreview211/v4/42/a2/38/42a238aa-09e3-f9d8-27fd-4812ddfd20a1/mzaf_13908743069461169858"},
+  {t:"Freed from Desire", a:"Gala", bpm:128.98, in:6.666, uit:21.552, url:"AudioPreview221/v4/8a/a6/ed/8aa6edd7-c6b8-a99a-d5ee-d092e1460e9d/mzaf_12498017299340318780"},
+  {t:"I'm Gonna Be (500 Miles)", a:"The Proclaimers", bpm:131.89, in:6.74, uit:21.298, url:"AudioPreview211/v4/f6/25/b5/f625b5c9-57ff-6118-1bc1-e7f0eec6d961/mzaf_5942608984113692800"},
+  {t:"Boom, Boom, Boom, Boom!!", a:"Vengaboys", bpm:138.5, in:0.187, uit:7.119, url:"AudioPreview221/v4/88/af/43/88af4376-34c7-f897-0b77-914257ed1e5d/mzaf_1271337608534507316"},
+  {t:"Links Rechts", a:"Snollebollekes", bpm:150, in:16.75, uit:29.55, url:"AudioPreview211/v4/8f/96/fa/8f96fa12-2ce3-e746-fbb5-439f18a71a85/mzaf_12072479598652240739"},
+  {t:"Take On Me", a:"a-ha", bpm:169.13, in:0.07, uit:28.45, url:"AudioPreview221/v4/c4/ed/28/c4ed2806-14ff-8a6c-b22f-fde872f8a5d8/mzaf_7191743939498691729"},
 ];
 const HZ = 44100;
 (() => {
@@ -53,7 +53,7 @@ const HZ = 44100;
     const p = plan(lijst), knijp = off.createDynamicsCompressor(), eind = off.createGain();
     knijp.threshold.value = -9; knijp.ratio.value = 8; knijp.attack.value = .004; knijp.release.value = .18;
     knijp.connect(eind).connect(off.destination);
-    eind.gain.setValueAtTime(.8, 0); eind.gain.setValueAtTime(.8, DUUR - 4); eind.gain.linearRampToValueAtTime(0, DUUR - .3);
+    eind.gain.setValueAtTime(.8, 0); eind.gain.setValueAtTime(.8, DUUR - 2.4); eind.gain.linearRampToValueAtTime(0, DUUR - .1);
     p.forEach(({l, t, maat, buig, glij, wissel, los}, i) => {
       const tel = maat / 4, s = off.createBufferSource(), hp = off.createBiquadFilter(), g = off.createGain(), vol = sterkte(l), vorige = p[i - 1];
       // De opmaat (twee tellen voor het refrein) loopt zacht en zonder bas onder het vorige liedje door
