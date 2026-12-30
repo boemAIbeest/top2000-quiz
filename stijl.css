@@ -1,0 +1,345 @@
+/* Vormgeving van quiz.html. Alles schaalt mee met --u (1rem), zodat een beamer van 16:9 of 4:3 altijd past. */
+@font-face{font-family:"Shrikhand";src:url("fonts/shrikhand.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Roboto Condensed";src:url("fonts/roboto-condensed.woff2") format("woff2");font-weight:100 900;font-display:swap}
+/* Ø, ø en ’ ontbreken in het bestand hierboven en zijn uit dezelfde letter opgebouwd */
+@font-face{font-family:"Roboto Condensed Extra";src:url("fonts/roboto-condensed-extra-500.woff") format("woff");font-weight:500;unicode-range:U+D8,U+F8,U+2019;font-display:swap}
+@font-face{font-family:"Roboto Condensed Extra";src:url("fonts/roboto-condensed-extra-700.woff") format("woff");font-weight:700;unicode-range:U+D8,U+F8,U+2019;font-display:swap}
+
+:root{
+  color-scheme:dark;
+  --background:#2f0914;--foreground:#ffeede;
+  --card:#481424;--card-foreground:#ffeede;
+  --muted:#5c1e31;--muted-foreground:#dcb0b0;
+  --accent:#ffc145;--accent-foreground:#2a0810;
+  --border:#6d2c40;--input:#b07a84;
+  --destructive:#f0485a;--ring:#ffeede;
+  --vinyl:#120408;--groef:#5a2434;--groef-nu:#ffc145;
+  --u:min(1vw,1.78vh);
+  --titel:"Shrikhand","Roboto Condensed","Arial Narrow",sans-serif;
+  --tekst:"Roboto Condensed","Roboto Condensed Extra","Arial Narrow",Arial,sans-serif;
+  --rond-s:.8rem;--rond-m:1.2rem;--rond-l:2.4rem;
+  --uit:cubic-bezier(.2,.8,.2,1);
+}
+:root[data-thema=licht]{
+  color-scheme:light;
+  --background:#ffd8cf;--foreground:#3a0d18;
+  --card:#fff1ec;--card-foreground:#3a0d18;
+  --muted:#fbccc3;--muted-foreground:#75323f;
+  --accent:#b3122f;--accent-foreground:#fff1ec;
+  --border:#e5a59b;--input:#9c5561;
+  --destructive:#b3122f;--ring:#3a0d18;
+  --groef-nu:#ff6b78;
+}
+
+*{box-sizing:border-box;margin:0}
+html{font-size:var(--u)}
+body{background:var(--background);color:var(--foreground);font:500 2rem/1.3 var(--tekst);height:100vh;overflow:hidden}
+main{position:relative;height:100%;overflow:clip;padding:3.2rem 4.8rem 2.4rem;display:flex;flex-direction:column;gap:2.4rem}
+main:focus{outline:0}
+h1,h2,.shrik{font-family:var(--titel);font-weight:400;line-height:1.08;text-wrap:balance;overflow-wrap:break-word}
+.sans{font-family:var(--tekst);font-weight:700}
+h1{font-size:6.4rem}
+ol{list-style:none;padding:0}
+.lead{font-size:2.8rem;line-height:1.3;text-wrap:balance}
+.dim{color:var(--muted-foreground)}
+.accent{color:var(--accent);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* knoppen en velden */
+button,input{font:700 1.8rem/1.2 var(--tekst);min-height:4.4rem;border:0;border-radius:var(--rond-s);padding:.8rem 1.6rem;background:var(--card);color:var(--card-foreground)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:.8rem;cursor:pointer;transition:background-color .15s,transform .15s var(--uit)}
+button:hover{background:var(--muted)}
+button:active{transform:scale(.97)}
+button.go{background:var(--accent);color:var(--accent-foreground)}
+button.go:hover{background:color-mix(in srgb,var(--accent) 88%,var(--foreground))}
+button.stil{background:transparent;color:var(--muted-foreground)}
+button.stil:hover{background:var(--card);color:var(--foreground)}
+button.pic{width:4.4rem;padding:0}
+input{width:100%;font-weight:500;background:var(--background);color:var(--foreground);border:.2rem solid var(--input)}
+input::placeholder{color:var(--muted-foreground);opacity:1}
+input[aria-invalid=true]{border-color:var(--destructive)}
+:focus-visible{outline:.3rem solid var(--ring);outline-offset:.3rem}
+.ico{width:1.2em;height:1.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+.ico.vol{fill:currentColor}
+:root[data-thema=licht] .bij-donker,:root:not([data-thema=licht]) .bij-licht,:root:fullscreen .bij-venster,:root:not(:fullscreen) .bij-vol{display:none}
+
+/* de plaat */
+.plaat{display:block;flex:none;aspect-ratio:1;border-radius:50%}
+.plaat .vinyl{fill:var(--vinyl)}
+.plaat .groef{fill:none;stroke:var(--groef);stroke-width:1.3}
+.plaat .nu .groef{stroke:var(--groef-nu)}
+.plaat .glans{fill:#fff;opacity:.12}
+.plaat .label{fill:var(--accent)}
+.plaat .gat{fill:var(--background)}
+.plaat text{font:400 84px var(--titel);fill:var(--accent-foreground);text-anchor:middle}
+[data-clip] .plaat{animation:draai 3s linear infinite paused}
+[data-clip].speelt .plaat{animation-play-state:running}
+.decor{position:absolute;z-index:-1;pointer-events:none}
+@keyframes draai{to{transform:rotate(1turn)}}
+
+/* start */
+.home{flex:1;min-height:0;display:grid;grid-template-columns:1fr 38rem;gap:6.4rem}
+.home .links{align-self:center;display:grid;gap:2rem;min-width:0}
+.home h1{font-size:7.2rem;max-width:6em}
+.home .decor{width:76rem;right:-34rem;top:-30rem}
+.tracks li+li{border-top:.15rem solid var(--border)}
+.tracks button{width:100%;min-height:5.8rem;justify-content:flex-start;gap:2.4rem;padding:.4rem 1.6rem;background:transparent;color:var(--foreground);font-size:3.2rem;text-align:left;border-radius:var(--rond-m)}
+.tracks button:hover{background:var(--card)}
+.tracks .shrik{width:1em;font-size:4rem;color:var(--accent)}
+.tracks .info{margin-left:auto;display:flex;align-items:center;gap:.8rem;font-size:2rem;font-weight:500;color:var(--muted-foreground)}
+.teams{align-self:end;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:1.6rem;padding:2.4rem;background:var(--card);color:var(--card-foreground);border-radius:var(--rond-l)}
+.teams h2{font-size:2.8rem}
+.lijst{padding:0}
+.team{display:flex;align-items:center;gap:.8rem;min-width:0;min-height:4.4rem;border-top:.15rem solid var(--border)}
+.team span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team b{font-variant-numeric:tabular-nums}
+.team button{margin-right:-.8rem}
+.team button:hover{background:var(--muted)}
+.lijst.veel .team,.lijst.veel button{min-height:3.4rem}
+.leeg{display:grid;gap:.4rem;padding:1.6rem;border:.2rem dashed var(--input);border-radius:var(--rond-m)}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem}
+form p{grid-column:1/-1;min-height:1.3em;font-size:1.8rem;font-weight:700}
+
+/* dia's */
+.kop{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 2.4rem;font-size:2.2rem;color:var(--muted-foreground)}
+.kop b{color:var(--foreground)}
+.mid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:2.4rem}
+.titel{max-width:43rem}
+.titel h1{font-size:6.8rem}
+.titel+.decor{width:76rem;right:-28rem;top:calc(50% - 38rem)}
+.titel h1.lang{font-size:5.6rem}
+.schrijf h1{max-width:13em}
+.tijd{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2.4rem;width:100%}
+.klok{font:400 5.6rem/1 var(--titel);min-width:1.6em;white-space:nowrap}
+.klok i{display:inline-block;width:.8em;font-style:normal;text-align:center}
+.klok i.punt{width:.4em}
+.balk{height:1.6rem;border-radius:.8rem;background:var(--muted);overflow:hidden}
+.balk i{display:block;height:100%;border-radius:inherit;background:var(--accent);transform-origin:left;transition:transform .2s linear}
+.krap .klok{color:var(--destructive)}
+.krap .balk i{background:var(--destructive)}
+.schrijf .tijd{grid-template-columns:auto 1fr}
+.schrijf .klok{font-size:12rem}
+.schrijf .balk{grid-column:1/-1;grid-row:2}
+.schrijf .tijd button{justify-self:start;font-size:2.2rem;padding:1.2rem 2.4rem}
+
+/* bediening */
+.voet{display:grid;grid-template-columns:auto 1fr auto;gap:2.4rem;align-items:center}
+.voet div{display:flex;gap:.8rem}
+.voet div:first-child{margin-left:-1.6rem}
+.titel~.voet .stil{background:var(--background)}
+.titel~.voet .stil:hover{background:var(--card)}
+.voet p{text-align:center;font-weight:700}
+
+/* top 10 */
+.fin{flex:1;min-height:0;display:grid;grid-template-columns:1.4fr 1fr;gap:4.8rem}
+.fin ol{display:grid;grid-template-rows:repeat(10,minmax(0,1fr));gap:.6rem;min-width:0;min-height:0}
+.fin li{display:grid;grid-template-columns:5.6rem 1fr;align-items:center;gap:1.6rem;min-width:0;border-radius:var(--rond-s);background:var(--card);color:var(--card-foreground);overflow:hidden;font-size:2.4rem;line-height:1.15;font-weight:700}
+.fin li b{align-self:stretch;display:grid;place-items:center;font:400 2.4rem/1 var(--titel);color:var(--muted-foreground)}
+.fin li.open b{color:var(--accent)}
+.fin li.now{box-shadow:inset 0 0 0 .3rem var(--accent)}
+.fin li.now b{background:var(--accent);color:var(--accent-foreground)}
+.fin li p{min-width:0;padding-right:.8rem}
+.fin small{margin-left:1.2rem;font-size:2rem;font-weight:500;color:var(--muted-foreground)}
+.fin aside{display:flex;flex-direction:column;justify-content:space-between;gap:1.6rem;min-width:0}
+.fin .plaat{width:34rem;margin:-18rem -6rem 0 auto}
+.fin h2{font-size:3.6rem}
+.fin aside div{display:grid;gap:.8rem;justify-items:start}
+.fin aside button{margin-top:.8rem;font-size:2.2rem;min-height:5.6rem;padding:1.2rem 2.4rem}
+
+/* duel: een hoes met de plaat erachter */
+.duo{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:3.2rem;align-items:center}
+.duo section{position:relative;display:grid;height:100%;max-height:44rem;min-width:0}
+.duo .schuif{position:absolute;top:calc(50% - 17rem);transition:transform .5s var(--uit)}
+.duo .plaat{width:34rem}
+.duo section:first-child{padding-left:9rem}
+.duo section:last-child{padding-right:9rem}
+.duo section:first-child .schuif{left:6rem}
+.duo section:last-child .schuif{right:6rem}
+.duo section:first-child.speelt .schuif{transform:translateX(-8rem)}
+.duo section:last-child.speelt .schuif{transform:translateX(8rem)}
+.hoes{position:relative;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:1.2rem;padding:3.2rem;background:var(--card);color:var(--card-foreground);border-radius:var(--rond-m)}
+.hoes h2{font-size:4rem}
+.hoes .lead{font-size:2.4rem}
+.hoes button{align-self:start;margin-top:.8rem;font-size:2.2rem;min-height:5.6rem;padding:1.2rem 2.4rem}
+.hoes .positie{margin-bottom:auto;font-size:9.6rem;line-height:.8}
+.win .hoes{background:var(--accent);color:var(--accent-foreground)}
+.win .hoes button{background:var(--accent-foreground);color:var(--accent)}
+.win .hoes :focus-visible{outline-color:var(--accent-foreground)}
+.laadt .ico{animation:draai .9s linear infinite}
+
+/* kennisquiz */
+.vraag{font-size:3.8rem;line-height:1.2;font-weight:700;max-width:22em;text-wrap:balance}
+.keuze{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:1.6rem}
+.keuze li{display:grid;grid-template-columns:4.4rem 1fr;align-items:center;gap:1.2rem;padding:.4rem 2rem;border:.2rem solid var(--card);border-radius:var(--rond-m);background:var(--card);color:var(--card-foreground);font-size:2.8rem;line-height:1.15;font-weight:700}
+.keuze b{font:400 4.8rem/1 var(--titel);color:var(--accent)}
+.keuze .win{background:var(--accent);border-color:var(--accent);color:var(--accent-foreground)}
+.keuze .win b{color:inherit}
+.keuze .uit{background:transparent;border-color:var(--border);color:var(--muted-foreground)}
+.keuze .uit b{color:inherit}
+.onder{min-height:5.6rem;display:flex;align-items:center;font-size:2.8rem;line-height:1.25}
+
+/* stand */
+.punt h1{font-size:4.8rem}
+.stand{min-height:0;display:grid;grid-auto-rows:minmax(0,7.2rem);gap:.8rem 2.4rem}
+.stand.veel{grid-template-rows:repeat(var(--rijen),minmax(0,7.2rem));grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column}
+.stand li{display:grid;grid-template-columns:3.2rem minmax(0,1fr) auto 1.8em auto;gap:1.2rem;align-items:center;padding:.8rem .8rem .8rem 2rem;border-radius:var(--rond-m);background:var(--card);color:var(--card-foreground);font-size:2.8rem;line-height:1.2;font-weight:700}
+.stand.veel li{font-size:2.4rem;gap:.8rem;padding-left:1.6rem;grid-template-columns:2.4rem minmax(0,1fr) auto 1.6em auto}
+.stand.veel button{width:5.2rem}
+.stand li.zonder{grid-template-columns:2.4rem minmax(0,1fr) auto;padding-right:2.4rem}
+.stand li.top{background:var(--accent);color:var(--accent-foreground)}
+.stand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stand b{text-align:center;font-variant-numeric:tabular-nums}
+.stand .rang{font:400 1em/1 var(--titel);color:var(--accent)}
+.stand .top .rang{color:inherit}
+.stand button{align-self:stretch;width:6.4rem;min-height:0;padding:0;background:var(--muted)}
+.stand button:hover{background:var(--border)}
+.stand button.go{background:var(--accent)}
+.stand button.go:hover{background:color-mix(in srgb,var(--accent) 88%,var(--foreground))}
+
+/* winnaar */
+.winst{gap:3.2rem}
+.eind{flex:1;min-height:0;display:grid;gap:4.8rem}
+.eind.met-rest{grid-template-columns:1.5fr 1fr}
+.podium{min-height:0;display:flex;align-items:end;gap:1.2rem}
+.podium li{flex:1;min-width:0;max-width:28rem;height:62%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.8rem;padding:1.6rem .8rem;text-align:center;background:var(--card);color:var(--card-foreground);border-radius:var(--rond-l) var(--rond-l) 0 0}
+.podium .r1{height:100%;background:var(--accent);color:var(--accent-foreground)}
+.podium .r2{height:80%}
+.podium .rang{font:400 4rem/1 var(--titel)}
+.podium .r1 .rang{font-size:8rem}
+.podium span{font-size:2.2rem;line-height:1.1;font-weight:700;overflow-wrap:break-word;hyphens:auto;max-width:100%}
+.podium p{font-size:2.2rem;font-variant-numeric:tabular-nums}
+.eind .stand{align-content:end;grid-auto-rows:minmax(0,5.6rem)}
+.eind .stand li{font-size:2.4rem}
+.eind .stand.veel{align-content:start;grid-auto-rows:auto}
+.eind .stand.veel .zonder{grid-template-columns:2.4rem minmax(0,1fr) auto}
+
+/* liedjesmixer: titels, een voor een open */
+.titellijst{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;gap:1.2rem;padding:0;list-style:none}
+.titellijst li{display:flex;align-items:center;gap:.8rem;min-width:0;padding:.4rem 1.2rem;border-radius:var(--rond-m);background:var(--card);color:var(--card-foreground)}
+.titellijst li:not(.open){opacity:.85}
+.titellijst b{min-width:1.3em;font-size:2.2rem;color:var(--accent)}
+.titellijst p{min-width:0;font-size:2.3rem;line-height:1.02;text-wrap:balance;font-weight:700}
+.titellijst .now{background:var(--accent);color:var(--accent-foreground)}
+.titellijst .now b{color:inherit}
+.onder[data-clip]{display:flex;flex-wrap:wrap;align-items:center;gap:1.6rem}
+
+/* spannende onthulling: zaal donker, zoeklicht op de hoezen, dan de klap */
+.spanning{background:#160309}
+.spanning .kop,.spanning .voet{opacity:.15}
+.spanning .hoes button{visibility:hidden}
+.spanning .duo section{filter:brightness(.32);transition:filter .12s,transform .12s}
+.spanning .duo section.licht{filter:none;transform:scale(1.03)}
+.spanning .rol{opacity:.55}
+.spanning .vast .rol{opacity:1;animation:inslag .35s var(--uit)}
+.duo section:has(~ .win),.duo .win ~ section{opacity:.72}
+@media (prefers-reduced-motion:no-preference){
+  .klap::after{content:"";position:fixed;inset:0;z-index:5;pointer-events:none;background:#fff3d6;animation:flits .55s ease-out both}
+  .klap .duo{animation:schok .45s linear}
+  .klap .win{z-index:1;animation:groei .8s var(--uit)}
+  .klap .win .positie{animation:inslag .5s var(--uit)}
+  .klap .win .plaat{animation-play-state:running;animation-duration:1.2s}
+  .klap .duo section:first-child.win .schuif{animation:uit-links 1s var(--uit) both}
+  .klap .duo section:last-child.win .schuif{animation:uit-rechts 1s var(--uit) both}
+}
+@keyframes inslag{from{opacity:0;transform:scale(2.4)}60%{opacity:1;transform:scale(.94)}to{transform:none}}
+@keyframes flits{from{opacity:.9}to{opacity:0}}
+@keyframes groei{0%{transform:scale(.9)}45%{transform:scale(1.07)}to{transform:none}}
+@keyframes schok{20%{transform:translate(-1rem,.6rem)}40%{transform:translate(.9rem,-.5rem)}60%{transform:translate(-.6rem,.3rem)}80%{transform:translate(.3rem,-.2rem)}}
+@keyframes uit-links{to{transform:translateX(-8rem)}}
+@keyframes uit-rechts{to{transform:translateX(8rem)}}
+
+/* beweging: alleen bij een nieuw scherm (.vers) */
+@media (prefers-reduced-motion:no-preference){
+  .vers .decor{animation:aanschuiven .7s var(--uit)}
+  .vers .now.open p,.vers .positie,.vers .onder>p{animation:op .4s var(--uit)}
+  .vers .podium li{animation:op .5s var(--uit) both}
+  .vers .podium .r2{animation-delay:.15s}
+  .vers .podium .r1{animation-delay:.3s}
+}
+@keyframes aanschuiven{from{transform:translateX(24rem) rotate(50deg)}}
+@keyframes op{from{opacity:0;transform:translateY(2.4rem)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* tablet staand en telefoon: één kolom, gewoon scrollen */
+@media (max-width:700px),(max-aspect-ratio:1/1),(max-height:480px){
+  :root{--u:clamp(10px,1.5vw,14px)}
+  body{height:auto;overflow:visible;overflow-x:clip}
+  main{min-height:100vh;min-height:100dvh;height:auto;padding:1.6rem 1.6rem 0;overflow:visible;overflow-x:clip}
+  h1,.punt h1{font-size:4rem}
+  .lead{font-size:2.2rem}
+  .home{grid-template-columns:minmax(0,1fr);gap:3.2rem;align-content:start}
+  .home .links{gap:2.4rem;padding-top:14rem}
+  .home h1{font-size:5.6rem}
+  .home .decor{width:40rem;right:-20rem;top:-24rem}
+  .tracks button{font-size:2.4rem;gap:1.6rem;padding:.8rem}
+  .tracks .shrik{font-size:3.2rem}
+  .tracks .info{font-size:1.8rem}
+  .teams{padding:1.6rem}
+  .lijst.veel .team,.lijst.veel button{min-height:4.4rem}
+  .titel{justify-content:flex-end;max-width:none;padding:29rem 0 2.4rem}
+  .titel h1{font-size:5.6rem}
+  .titel+.decor{width:28rem;right:-6rem;top:5.6rem}
+  .schrijf .klok{font-size:6.8rem}
+  .tijd button{white-space:nowrap}
+  .fin{grid-template-columns:minmax(0,1fr);gap:2.4rem}
+  .fin aside{order:-1;gap:1.6rem}
+  .fin .plaat{width:24rem;margin:0 auto}
+  .fin h2{font-size:3.2rem}
+  .fin ol{grid-template-rows:none;grid-auto-rows:minmax(4.8rem,auto)}
+  .fin li{font-size:2rem}
+  .fin small{display:block;margin:0;font-size:1.6rem}
+  .duo{grid-template-columns:minmax(0,1fr);gap:1.6rem;align-content:center}
+  .duo section{height:auto;padding:0 5.6rem 0 0!important}
+  .duo .plaat{width:21rem}
+  .duo section .schuif{top:calc(50% - 10.5rem);left:auto!important;right:3.2rem}
+  .duo section.speelt .schuif{transform:translateX(4.8rem)!important}
+  .klap .duo section.win .schuif{animation:none!important}
+  .hoes{min-height:22rem;padding:1.6rem}
+  .hoes h2{font-size:3.2rem}
+  .hoes .positie{font-size:6.4rem}
+  .hoes button,.fin aside button{font-size:1.8rem;padding:.8rem 1.6rem}
+  .vraag{font-size:2.8rem}
+  .keuze{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:.8rem;flex:none}
+  .keuze li{grid-template-columns:3.6rem 1fr;min-height:6.4rem;padding:.8rem 1.6rem;font-size:2.2rem}
+  .keuze b{font-size:3.2rem}
+  .onder{font-size:2.2rem}
+  .tijd{gap:1.6rem}
+  .onder .tijd{grid-template-columns:auto 1fr}
+  .onder .balk{grid-column:1/-1;grid-row:2}
+  .onder .tijd button{justify-self:end}
+  .stand.veel{grid-template:none;grid-auto-flow:row}
+  .stand,.eind .stand{grid-auto-rows:auto}
+  .stand li,.stand.veel li,.eind .stand li{grid-template-columns:2.4rem minmax(0,1fr) auto 1.6em auto;gap:.8rem;min-height:6rem;padding-left:1.2rem;font-size:2rem}
+  .stand li.zonder{grid-template-columns:2.4rem minmax(0,1fr) auto!important}
+  .stand span{white-space:normal;overflow-wrap:anywhere}
+  .stand button{width:4.8rem;min-height:4.4rem}
+  .eind.met-rest{grid-template-columns:minmax(0,1fr)}
+  .eind{gap:2.4rem}
+  .podium{height:34rem}
+  .podium li{padding:1.2rem .8rem}
+  .podium span{font-size:1.8rem}
+  .podium p{font-size:1.6rem}
+  .podium .r1 .rang{font-size:5.6rem}
+  .voet{position:sticky;bottom:0;z-index:1;margin:auto -1.6rem 0;padding:.8rem 1.6rem calc(.8rem + env(safe-area-inset-bottom,0px));grid-template-columns:1fr auto;gap:.8rem;background:var(--background);border-top:.1rem solid var(--border)}
+  .voet p{grid-column:1/-1;grid-row:1}
+  .voet p:empty{display:none}
+  .voet div{gap:.4rem}
+  .voet div:first-child{margin-left:-.8rem}
+  .voet div:last-child{justify-content:flex-end}
+  .voet button{font-size:1.6rem;padding:.8rem 1.2rem}
+  .voet button.pic{padding:0}
+}
+@media (max-width:560px){
+  .voet{grid-template-columns:minmax(0,1fr)}
+  .voet p{grid-row:auto}
+  .voet div:last-child .go{flex:1}
+}
+
+@media (max-width:700px),(max-aspect-ratio:1/1),(max-height:480px){
+  .titellijst{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row;gap:.8rem;flex:none}
+  .titellijst li{min-height:6.4rem;padding:.8rem}
+  .titellijst :is(b,p){font-size:1.8rem}
+}
+@media (max-width:700px),(max-aspect-ratio:1/1),(max-height:480px){
+  .titel h1.lang{font-size:4.4rem}
+}

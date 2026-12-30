@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top 2000 pubquiz</title>
+<link rel="stylesheet" href="stijl.css">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<main id="app" tabindex="-1"></main>
+<p id="zeg" class="sr" aria-live="polite"></p>
+<script src="vragen.js"></script>
+<script src="samples.js"></script>
+<script src="effecten.js"></script>
+<script src="mix.js"></script>
+<script>
+const KEY = "top2000pubquiz-v3";
+let S = {teams: [], r: -1, stap: 0, klaar: []}; // r = -1 is het startscherm
+try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {teams: JSON.parse(localStorage.getItem("top2000pubquiz-v2"))?.teams || []}); } catch (e) {}
+let scores = false, volgorde = null, melding = "", wissen = false;
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+/* ---------- opbouw: elke ronde is een rij stappen ---------- */
+const R = () => RONDES[S.r];
+const STAPPEN = RONDES.map((r, n) => [
+  {t: "titel"}, ...(r.type === "mixer" ? [{t: "luister"}] : []), ...(r.schrijf ? [{t: "schrijf"}] : []),
+  ...r.items.flatMap((x, i) => r.type === "mixer" ? [{t: "mixer", x, i, f: 1}] : [{t: r.type, x, i, f: 0}, {t: r.type, x, i, f: 1}]),
+  {t: "punten"}, ...(n === RONDES.length - 1 ? [{t: "winnaar"}] : [])]);
+if (!STAPPEN[S.r]?.[S.stap]) { S.r = -1; S.stap = 0; }
+const stap = () => S.r < 0 ? {t: "home"} : STAPPEN[S.r][S.stap];
+
+/* ---------- samples ---------- */
+const clips = {}; // sleutel: {tijd, klaar: belofte van een Audio}
+let nu = null;    // wat er speelt: {key, a, eind}
+function bron(key) {
+  if (key.startsWith("top-")) return {url: "https://audio-ssl.itunes.apple.com/itunes-assets/" + RONDES.find(r => r.type === "top10").items.find(x => "top-" + x.p === key).m + ".plus.aac.p.m4a", start: 0, duur: SAMPLE_SECONDEN};
+  if (key.startsWith("mixer-")) { const l = RONDES.find(r => r.type === "mixer").items[key.slice(6)]; return {url: l.url && "https://audio-ssl.itunes.apple.com/itunes-assets/" + l.url + ".plus.aac.p.m4a", deezer: l.deezer, start: l.in, duur: 6, uit: .7}; }
+  return typeof SAMPLES === "undefined" ? null : SAMPLES[key];
+}
+const binnen = (belofte, ms) => Promise.race([belofte, new Promise((_, fout) => setTimeout(() => fout(new Error("te traag")), ms))]);
+// Deezer geeft een link die maar kort werkt, dus die vragen we pas vlak voor gebruik op.
+const deezerLink = id => new Promise((ok, fout) => {
+  const naam = "deezer" + id + "_" + Date.now(), s = document.createElement("script");
+  window[naam] = d => { s.remove(); d && d.preview ? ok(d.preview) : fout(new Error("geen preview")); };
+  s.onerror = () => { s.remove(); fout(new Error("geen verbinding")); };
+  s.src = `https://api.deezer.com/track/${id}?output=jsonp&callback=${naam}`;
+  document.head.append(s);
+});
+function laad(key) {
+  const b = bron(key);
+  if (!b) return Promise.reject(new Error("ontbreekt"));
+  const c = clips[key];
+  if (c && (!b.deezer || Date.now() - c.tijd < 6e5)) return c.klaar;
+  const klaar = (b.deezer ? binnen(deezerLink(b.deezer), 8000) : Promise.resolve(b.url)).then(url => { const a = new Audio(); a.preload = "auto"; a.src = url; return a; });
+  clips[key] = {tijd: Date.now(), klaar};
+  klaar.catch(() => delete clips[key]);
+  return klaar;
+}
+const mis = {};   // clips die niet laadden, zodat hun knop dat laat zien
+function meld(tekst, soort = "fout") {
+  if (tekst && window.FX?.toast) return FX.toast(tekst, soort);
+  melding = tekst; const p = document.querySelector(".voet p"); if (p) p.textContent = tekst;
+}
+const foutTekst = e => e.name === "NotAllowedError" ? "Klik eerst één keer op het scherm, dan mag het geluid aan." : e.message === "ontbreekt" ? "Dit fragment ontbreekt. De quiz gaat gewoon door." : "Dit fragment laadt niet. Controleer je internet.";
+function stil() { if (nu && nu.a) nu.a.pause(); nu = null; toonSpeelt(); }
+async function speel(key) {
+  if (spanning) return;
+  if (nu && nu.key === key) return stil();
+  delete mis[key]; stil(); window.MIXER?.stop(); meld("");
+  const dit = nu = {key}; toonSpeelt();
+  try {
+    const a = await laad(key), b = bron(key);
+    if (nu !== dit) return;
+    dit.a = a; dit.begin = b.start || 0; dit.uit = b.uit || 1.5; a.volume = 0; a.currentTime = b.start || 0;
+    await binnen(a.play(), 8000);
+    if (nu !== dit) return;
+    dit.eind = (b.start || 0) + b.duur; toonSpeelt();
+  } catch (e) {
+    if (nu !== dit) return;
+    mis[key] = e.name !== "NotAllowedError"; stil(); delete clips[key]; meld(foutTekst(e));
+  }
+}
+function toonSpeelt() {
+  document.querySelectorAll("[data-clip]").forEach(p => {
+    const aan = nu && nu.key === p.dataset.clip, k = p.querySelector("[data-a=speel]");
+    const staat = aan ? (nu.eind ? "stop" : "laadt") : mis[p.dataset.clip] ? "fout" : "klaar";
+    if (k.dataset.staat === staat) return;
+    k.dataset.staat = staat;
+    p.classList.toggle("speelt", staat === "stop");
+    p.classList.toggle("laadt", staat === "laadt");
+    k.setAttribute("aria-busy", staat === "laadt");
+    k.innerHTML = {klaar: icoon("speel") + k.dataset.tekst, laadt: icoon("laadt") + "Laden…", stop: icoon("stop") + "Stop", fout: icoon("opnieuw") + "Probeer opnieuw"}[staat];
+  });
+}
+setInterval(() => { // stopt op tijd en laat het begin kort opkomen en het eind wegsterven
+  if (!nu || !nu.eind) return;
+  const over = Math.min(nu.eind, nu.a.duration || Infinity) - nu.a.currentTime;
+  if (over <= .03 || nu.a.ended) stil(); else nu.a.volume = Math.max(0, Math.min(1, over / nu.uit, .15 + (nu.a.currentTime - nu.begin) / .35));
+}, 50);
+
+/* ---------- klok ---------- */
+let klok = {over: 0, eind: 0}, ctx;
+const heeftKlok = () => stap().t === "schrijf" || stap().t === "luister" || (stap().t === "quiz" && !stap().f);
+function toeter() {
+  [0, .25, .5].forEach(t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "square"; o.frequency.value = 330; g.gain.value = .12; o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .17); });
+}
+// De mixtape hoort bij het opschrijven van de top 10, de liedjesmixer bij het luisteren
+const stapMix = () => stap().t === "luister" ? window.MIXER : stap().t === "schrijf" && R().type === "top10" ? window.MIX : null;
+const stopMix = () => { window.MIX?.stop(); window.MIXER?.stop(); };
+function mixNogEens() {
+  if (MIXER.bezig()) return MIXER.stop();
+  stil(); ctx = ctx || new AudioContext(); ctx.resume();
+  const eind = Date.now() + R().tijd * 1000;
+  MIXER.start(ctx, () => (eind - Date.now()) / 1000, deezerLink).catch(() => meld("De mix laadt niet. Controleer je internet."));
+}
+setInterval(() => { const k = document.querySelector("[data-a=nogeens]"), t = window.MIXER?.bezig() ? "Stop de mix" : "Speel de mix nog eens"; if (k && k.textContent !== t) k.textContent = t; }, 200);
+let wachtMix = false;
+function klokKnop() {
+  ctx = ctx || new AudioContext(); ctx.resume();
+  if (!klok.eind && stap().t === "luister" && !MIXER.gereed) { // de klok start pas als de mix klaarstaat
+    if (wachtMix) return;
+    const s = stap(), af = () => { wachtMix = false; tik(); };
+    wachtMix = true; tik();
+    return MIXER.laad(deezerLink).then(() => { af(); if (stap() === s && !scores) klokKnop(); }, () => { af(); if (stap() === s) meld("De mix laadt niet. Controleer je internet en druk nog eens op Start klok."); });
+  }
+  if (klok.eind) klok = {over: Math.max(0, klok.eind - Date.now()), eind: 0};
+  else klok.eind = Date.now() + (klok.over || R().tijd * 1000);
+  const mix = stapMix();
+  if (mix) { // de muziek loopt gelijk met de klok
+    if (!klok.eind) mix.stop();
+    else mix.start(ctx, () => (klok.eind - Date.now()) / 1000, deezerLink).catch(() => meld("De mix laadt niet. Controleer je internet."));
+  }
+  tik();
+}
+function tik() {
+  if (klok.eind && Date.now() >= klok.eind) { klok = {over: 0, eind: 0}; stopMix(); toeter(); }
+  const el = document.querySelector(".klok"); if (!el) return;
+  const ms = klok.eind ? klok.eind - Date.now() : klok.over;
+  const s = Math.ceil(ms / 1000);
+  const t = s <= 0 ? "Tijd!" : R().tijd < 60 ? String(s) : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  // elk cijfer krijgt een vast vak, anders verspringt de klok
+  if (el.textContent !== t) el.innerHTML = s <= 0 ? t : [...t].map(c => `<i${c === ":" ? ' class="punt"' : ""}>${c}</i>`).join("");
+  el.parentNode.classList.toggle("krap", s <= 5);
+  document.querySelector(".balk i").style.transform = `scaleX(${Math.max(0, ms / (R().tijd * 1000))})`;
+  document.querySelector("[data-a=klok]").textContent = klok.eind ? "Stop klok" : wachtMix && stap().t === "luister" ? "Mix laadt…" : "Start klok";
+}
+setInterval(tik, 200);
+
+/* ---------- spannende onthulling bij Hoger of lager ---------- */
+// Eerst roffel en zoeklicht, dan valt links, dan rechts. Altijd in die volgorde, zodat de eerste niets verklapt.
+let spanning = null, klap = false;
+function ruis(duur, soort, freq) {
+  const b = ctx.createBuffer(1, ctx.sampleRate * duur, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = b; f.type = soort; f.frequency.value = freq; s.connect(f).connect(g);
+  return {s, g};
+}
+function roffel(uit, na, duur, van, tot) { // losse slagen op een trom, steeds harder
+  const {s, g} = ruis(duur, "lowpass", 900), t0 = ctx.currentTime + na;
+  g.gain.setValueAtTime(0, 0);
+  for (let t = 0; t < duur - .06; t += .055) {
+    const v = van + (tot - van) * t / duur;
+    g.gain.setValueAtTime(v, t0 + t); g.gain.exponentialRampToValueAtTime(v * .25, t0 + t + .05);
+  }
+  g.gain.setValueAtTime(0, t0 + duur);
+  g.connect(uit); s.start(t0); s.stop(t0 + duur);
+}
+function dreun(uit, v = .9) {
+  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(38, t + .35);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .7);
+  o.connect(g).connect(uit); o.start(t); o.stop(t + .7);
+}
+function finaleKlap() {
+  const uit = ctx.destination, t = ctx.currentTime, {s, g} = ruis(2, "highpass", 3500);
+  dreun(uit);
+  g.gain.setValueAtTime(.32, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.9);
+  g.connect(uit); s.start(t);
+  [261.6, 329.6, 392, 523.3].forEach(f => {
+    const o = ctx.createOscillator(), l = ctx.createBiquadFilter(), v = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.value = f; l.type = "lowpass"; l.frequency.value = 2200;
+    v.gain.setValueAtTime(.09, t); v.gain.exponentialRampToValueAtTime(.001, t + 1.5);
+    o.connect(l).connect(v).connect(uit); o.start(t); o.stop(t + 1.5);
+  });
+}
+function stopSpanning() {
+  if (!spanning) return;
+  spanning.wachters.forEach(clearTimeout); clearInterval(spanning.rol);
+  spanning.uit.gain.value = 0; spanning.uit.disconnect(); spanning = null;
+  app.classList.remove("spanning");
+  document.querySelectorAll(".rol").forEach(e => e.remove());
+  document.querySelectorAll(".duo section").forEach(e => e.classList.remove("licht", "vast"));
+}
+function onthul() { // tweede druk op de knop slaat de spanning over
+  if (spanning && Date.now() - spanning.sinds < 900) return; // een dubbelklik telt als één druk
+  const kaal = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (spanning || kaal) { ctx = ctx || new AudioContext(); ctx.resume(); stopSpanning(); klap = true; naar(S.r, S.stap + 1); klap = false; return finaleKlap(); }
+  stil(); ctx = ctx || new AudioContext(); ctx.resume();
+  const uit = ctx.createGain(); uit.connect(ctx.destination);
+  const kaarten = [...document.querySelectorAll(".duo section")], x = stap().x, wachters = [];
+  const na = (ms, fn) => wachters.push(setTimeout(fn, ms));
+  const rollers = kaarten.map(k => { const p = document.createElement("p"); p.className = "shrik positie rol"; p.setAttribute("aria-hidden", "true"); k.querySelector(".hoes").prepend(p); return p; });
+  const licht = n => kaarten.forEach((k, i) => k.classList.toggle("licht", i === n));
+  const rol = setInterval(() => rollers.forEach(p => { if (!p.dataset.klaar) p.textContent = 1 + Math.floor(Math.random() * 999); }), 60);
+  spanning = {uit, wachters, rol, sinds: Date.now()};
+  app.classList.add("spanning");
+  roffel(uit, 0, 3.4, .12, .75);
+  let t = 0, n = 0; // het zoeklicht springt heen en weer en wordt steeds trager
+  while (t < 3300) { const kant = n % 2; na(t, () => licht(kant)); t += 110 + n * 26; n++; }
+  na(3400, () => licht(-1));
+  na(3900, () => { rollers[0].dataset.klaar = 1; rollers[0].textContent = x.a[2]; kaarten[0].classList.add("vast", "licht"); dreun(uit); });
+  na(4400, () => { roffel(uit, 0, 1.5, .25, .95); kaarten[1].classList.add("licht"); });
+  na(6200, onthul);
+}
+
+/* ---------- navigatie ---------- */
+function naar(r, n) {
+  stopSpanning(); stil(); stopMix(); melding = ""; volgorde = null; wissen = false; scores = false;
+  S.r = r; S.stap = n;
+  klok = {over: heeftKlok() ? R().tijd * 1000 : 0, eind: 0};
+  const s = stap();
+  if (s.t === "punten" && !S.klaar.includes(r)) S.klaar.push(r);
+  bewaar();
+  klap ? teken(true) : wissel(() => teken(true));
+  scrollTo(0, 0);
+  if (s.t === "winnaar" && S.teams.some(t => t.p > 0)) window.FX?.confetti?.();
+  if (s.t === "hoger") [s.x.a, s.x.b].forEach(([,,, k]) => laad(k).then(() => { delete mis[k]; toonSpeelt(); }, e => { if (stap() !== s || nu) return; mis[k] = true; toonSpeelt(); meld(foutTekst(e)); }));
+  if (s.t === "top10") { const v = R().items[s.i + 1]; if (v) laad("top-" + v.p); }
+  if (S.r >= 0 && R().type === "mixer") window.MIXER?.laad(deezerLink).catch(() => {});
+  if (S.r >= 0 && R().type === "top10" && (s.t === "titel" || s.t === "schrijf")) window.MIX?.laad(deezerLink).catch(() => {});
+  if (s.t === "schrijf" && R().type === "top10") laad("top-" + R().items[0].p);
+}
+const wissel = fn => window.FX?.overgang ? FX.overgang(fn) : fn();
+function toonScores() {
+  if (stap().t === "punten") return;
+  stopSpanning(); stil(); scores = !scores; volgorde = null; wissel(teken);
+}
+function volgende() {
+  if (scores) return toonScores();
+  if (stap().t === "hoger" && !stap().f) return onthul();
+  if (S.r < 0) return naar(Math.max(0, RONDES.findIndex((_, n) => !S.klaar.includes(n))), 0);
+  if (S.stap < STAPPEN[S.r].length - 1) naar(S.r, S.stap + 1);
+  else if (S.r < RONDES.length - 1) naar(S.r + 1, 0);
+  else naar(-1, 0);
+  const s = stap(); if (s.t === "top10" && !s.f) speel("top-" + s.x.p); if (s.t === "mixer") speel("mixer-" + s.i);
+}
+function vorige() {
+  if (spanning) return stopSpanning();
+  if (scores) return toonScores();
+  if (S.r >= 0) S.stap ? naar(S.r, S.stap - 1) : naar(-1, 0);
+}
+const acties = {
+  volgende, vorige, scores: toonScores, klok: klokKnop, speel, nogeens: mixNogEens,
+  ronde: n => naar(+n, 0), home: () => naar(-1, 0),
+  plus: n => { S.teams[n].p++; teken(); zegStand(n); },
+  min: n => { S.teams[n].p = Math.max(0, S.teams[n].p - 1); teken(); zegStand(n); },
+  weg: n => { S.teams.splice(n, 1); teken(); },
+  wissen: () => { wissen = !wissen; teken(); },
+  nul: () => { S.teams.forEach(t => t.p = 0); S.klaar = []; wissen = false; teken(); },
+  thema: () => window.FX?.thema?.(),
+  vol: () => {
+    if (document.fullscreenElement) return document.exitFullscreen();
+    if (!document.documentElement.requestFullscreen) return meld("Deze browser kan niet op volledig scherm.", "info");
+    document.documentElement.requestFullscreen().catch(() => meld("Volledig scherm lukt hier niet.", "info"));
+  }
+};
+const zeg = tekst => document.getElementById("zeg").textContent = tekst;
+const zegStand = n => zeg(`${S.teams[n].n}: ${punt(S.teams[n].p)}`);
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  if (e.detail) b.blur(); // na een muisklik mag de spatiebalk de knop niet nog eens indrukken
+  acties[b.dataset.a](b.dataset.n);
+});
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), veld = e.target.tagName;
+  if (veld === "INPUT" && !k.startsWith("page") || veld === "BUTTON" && k === " ") return;
+  const doe = {" ": volgende, arrowright: volgende, pagedown: volgende, arrowleft: vorige, pageup: vorige, s: toonScores, f: acties.vol,
+    escape: () => scores && toonScores(), t: () => !scores && heeftKlok() && klokKnop(),
+    1: () => klikClip(0), 2: () => klikClip(1)}[k];
+  if (!doe) return;
+  e.preventDefault(); if (!e.repeat) doe();
+});
+const klikClip = n => { const k = document.querySelectorAll("[data-a=speel]")[n]; if (k) speel(k.dataset.n); };
+function veldFout(tekst) {
+  document.getElementById("naamfout").textContent = tekst;
+  document.querySelector("form input").setAttribute("aria-invalid", !!tekst);
+}
+document.addEventListener("input", e => { if (e.target.name === "naam") veldFout(""); });
+document.addEventListener("submit", e => {
+  e.preventDefault(); const veld = e.target.naam, n = veld.value.trim();
+  const fout = !n ? "Vul eerst een teamnaam in." : S.teams.some(t => t.n.toLowerCase() === n.toLowerCase()) ? "Deze naam is al bezet." : "";
+  if (fout) { veldFout(fout); veld.focus(); return; }
+  if (S.teams.length < 8) { S.teams.push({n, p: 0}); teken(); document.querySelector("form input")?.focus(); }
+});
+
+/* ---------- schermen ---------- */
+// Lijnpictogrammen in de stijl van Lucide (ISC)
+const PIC = {
+  speel: `<path d="M7 4.5v15l12-7.5z"/>`, stop: `<rect x="6" y="6" width="12" height="12" rx="1.5"/>`,
+  laadt: `<path d="M21 12a9 9 0 1 1-6.2-8.6"/>`, opnieuw: `<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>`,
+  plus: `<path d="M5 12h14M12 5v14"/>`, min: `<path d="M5 12h14"/>`, weg: `<path d="M18 6 6 18M6 6l12 12"/>`, klaar: `<path d="M20 6 9 17l-5-5"/>`,
+  zon: `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>`,
+  maan: `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>`,
+  groter: `<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>`,
+  kleiner: `<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>`
+};
+const icoon = (naam, klasse = "") => `<svg class="ico ${klasse || (naam === "speel" || naam === "stop" ? "vol" : "")}" viewBox="0 0 24 24" aria-hidden="true">${PIC[naam]}</svg>`;
+// De plaat heeft vier tracks, van buiten naar binnen. Track `nu` licht op.
+const ring = r => `<circle class="groef" cx="200" cy="200" r="${r}"/>`;
+const plaat = ({label = "", nu = -1, klasse = ""} = {}) => `<svg class="plaat ${klasse}" viewBox="0 0 400 400" aria-hidden="true"><circle class="vinyl" cx="200" cy="200" r="199"/>${ring(198)}${[[188, 164], [155, 131], [122, 98], [89, 77]].map(([van, tot], n) => { let g = ""; for (let r = van; r >= tot; r -= 6) g += ring(r); return `<g class="${n === nu ? "nu" : ""}">${g}</g>`; }).join("")}<path class="glans" d="M200 200 71 47A200 200 0 0 1 134 11ZM200 200 329 353A200 200 0 0 1 266 389Z"/><circle class="label" cx="200" cy="200" r="66"/>${label === "" ? `<circle class="gat" cx="200" cy="200" r="7"/>` : `<text x="200" y="228">${label}</text>`}</svg>`;
+// Shrikhand kent geen letters met accenten. Zo'n titel gaat dan helemaal in Roboto Condensed.
+const kopLetter = tekst => /^[ -~]*$/.test(tekst) ? "" : "sans";
+const punt = p => p === 1 ? "1 punt" : p + " punten";
+
+const kop = extra => `<div class="kop"><b>Ronde ${S.r + 1}: ${esc(R().naam)}</b><span>${extra}</span></div>`;
+const teller = s => kop(`${s.i + 1} van ${R().items.length}`);
+const klokje = `<div class="tijd"><span class="klok" role="timer"></span><div class="balk"><i></i></div><button data-a="klok">Start klok</button></div>`;
+const speelKnop = (key, tekst) => `<button class="go" data-a="speel" data-n="${key}" data-tekst="${tekst}"></button>`;
+const schermKnoppen = () => `<button class="stil pic" data-a="thema" aria-label="Wissel licht of donker thema" title="Licht of donker">${icoon("zon", "bij-donker")}${icoon("maan", "bij-licht")}</button><button class="stil pic" data-a="vol" aria-label="Volledig scherm aan of uit" title="Volledig scherm (F)">${icoon("groter", "bij-venster")}${icoon("kleiner", "bij-vol")}</button>`;
+const SOORT = {top10: "nummers", hoger: "duels", quiz: "vragen", mixer: "liedjes"};
+
+const DIA = {
+  home: () => { const eerst = RONDES.findIndex((_, n) => !S.klaar.includes(n)); return `<div class="home">${plaat({nu: eerst, klasse: "decor"})}
+    <div class="links"><h1>Top 2000 pubquiz</h1><ol class="tracks">${RONDES.map((r, n) => `<li><button data-a="ronde" data-n="${n}"><span class="shrik">${n + 1}</span>${esc(r.naam)}<span class="info">${S.klaar.includes(n) ? icoon("klaar") + "Gespeeld" : `${r.items.length} ${SOORT[r.type]}`}</span></button></li>`).join("")}</ol></div>
+    <section class="teams" aria-labelledby="teamkop"><h2 id="teamkop">Teams</h2>${S.teams.length ? `<ul class="lijst ${S.teams.length > 4 ? "veel" : ""}">${S.teams.map((t, n) => `<li class="team"><span title="${esc(t.n)}">${esc(t.n)}</span><b class="accent">${t.p}</b><button class="stil pic" data-a="weg" data-n="${n}" aria-label="Verwijder ${esc(t.n)}">${icoon("weg")}</button></li>`).join("")}</ul>` : `<div class="leeg"><b>Nog geen teams</b><p class="dim">Typ hieronder de naam van het eerste team.</p></div>`}
+    ${S.teams.length < 8 ? `<form novalidate><input name="naam" placeholder="Teamnaam" maxlength="20" aria-label="Teamnaam" aria-describedby="naamfout" autocomplete="off"><button class="go">Voeg toe</button><p id="naamfout" role="alert"></p></form>` : `<p class="dim">Acht teams, de lijst is vol.</p>`}</section></div>`; },
+  titel: () => `<div class="kop"><b>Ronde ${S.r + 1} van ${RONDES.length}</b></div><div class="mid titel"><h1 class="${kopLetter(R().naam)} ${/\S{10}/.test(R().naam) ? "lang" : ""}">${esc(R().naam)}</h1><p class="lead">${esc(R().kort)}</p><p class="lead accent">${esc(R().punten)}</p>${R().klein ? `<p class="dim">${esc(R().klein)}</p>` : ""}</div>${plaat({label: S.r + 1, nu: S.r, klasse: "decor"})}`,
+  schrijf: () => `${kop("")}<div class="mid schrijf"><h1 class="${kopLetter(R().schrijf)}">${esc(R().schrijf)}</h1><p class="lead">${esc(R().schrijfKort)}</p>${klokje}</div>`,
+  top10: ({x, f, ...s}) => `${teller(s)}<div class="fin"><ol>${[...R().items].reverse().map(y => { const open = y.p > x.p || (y.p === x.p && f); return `<li class="${open ? "open" : ""} ${y.p === x.p ? "now" : ""}"><b>${y.p}</b><p>${open ? `${esc(y.t)}<small>${esc(y.a)}</small>` : ""}</p></li>`; }).join("")}</ol>
+    <aside data-clip="top-${x.p}">${plaat({label: x.p, nu: S.r})}<div>${f ? `<h2 class="${kopLetter(x.t)}">${esc(x.t)}</h2><p class="lead">Niet op je blaadje? Shotje!</p>` : `<h2>Welk nummer staat op ${x.p}?</h2>`}${speelKnop("top-" + x.p, "Speel sample")}</div></aside></div>`,
+  luister: () => `${kop("")}<div class="mid schrijf"><h1>Pennen neer, luister goed!</h1><p class="lead">${R().items.length} liedjes in één minuut. Onthoud er zoveel mogelijk.</p>${klokje}</div>`,
+  mixer: s => `${teller(s)}<ol class="titellijst">${R().items.map((y, i) => `<li class="${i <= s.i ? "open" : ""} ${i === s.i ? "now" : ""}"><b>${i + 1}</b>${i <= s.i ? `<p>${esc(y.t)}</p>` : ""}</li>`).join("")}</ol><div class="onder" data-clip="mixer-${s.i}">${speelKnop("mixer-" + s.i, "Speel dit stukje")}<button data-a="nogeens">Speel de mix nog eens</button><p class="lead">${esc(s.x.a)}${window.MIXER?.mist.includes(s.x.t) ? " (viel weg in de mix)" : ""}</p></div>`,
+  hoger: ({x, f, ...s}) => `${teller(s)}<div class="duo">${[x.a, x.b].map(([t, a, p, key]) => `<section data-clip="${key}" class="${f && p === Math.min(x.a[2], x.b[2]) ? "win" : ""}"><div class="schuif">${plaat()}</div><div class="hoes">${f ? `<p class="shrik positie" data-van="2000">${p}</p>` : ""}<h2 class="${kopLetter(t)}">${esc(t)}</h2><p class="lead">${esc(a)}</p>${speelKnop(key, (typeof SAMPLES !== "undefined" && SAMPLES[key]?.knop) || "Speel refrein")}</div></section>`).join("")}</div>`,
+  quiz: ({x, f, ...s}) => `${teller(s)}<h1 class="vraag sans">${esc(x.v)}</h1><ol class="keuze">${x.k.map((k, n) => `<li class="${f ? ("ABCD"[n] === x.goed ? "win" : "uit") : ""}"><b>${"ABCD"[n]}</b><span>${esc(k)}</span></li>`).join("")}</ol><div class="onder">${f ? `<p>${esc(x.weetje)}</p>` : klokje}</div>`,
+  punten: () => kop(esc(R().punten)) + standHtml(`Punten na ronde ${S.r + 1}`),
+  scores: () => standHtml("Scores"),
+  winnaar: () => {
+    const teams = [...S.teams].sort((a, b) => b.p - a.p), top = teams.filter(t => rang(t) === 1);
+    const titel = !top.length ? "Einde van de quiz" : top.length > 1 ? "Gelijkspel!" : top[0].n + " wint!";
+    // Op het podium staan de eerste drie plaatsen. Past een gedeelde plaats er niet meer bij, dan gaat die naar de lijst.
+    const plek = [3, 2, 1].find(k => teams.filter(t => rang(t) <= k).length <= 4) || 0;
+    const podium = teams.filter(t => rang(t) <= plek), rest = teams.slice(podium.length);
+    return `<div class="mid winst"><h1 class="${kopLetter(titel)}">${esc(titel)}</h1>${teams.length ? `<div class="eind ${podium.length && rest.length ? "met-rest" : ""}">
+      ${podium.length ? `<ol class="podium">${podium.map((t, i) => `<li class="r${rang(t)}" style="order:${i % 2 ? -i : i}"><b class="rang">${rang(t)}</b><span>${esc(t.n)}</span><p><b data-van="0">${t.p}</b> ${t.p === 1 ? "punt" : "punten"}</p></li>`).join("")}</ol>` : ""}
+      ${rest.length ? `<ol class="stand ${podium.length ? "" : "veel"}" style="--rijen:${Math.ceil(rest.length / 2)}">${rest.map(t => `<li class="zonder ${rang(t) === 1 ? "top" : ""}"><b class="rang">${rang(t)}</b><span>${esc(t.n)}</span><b>${t.p}</b></li>`).join("")}</ol>` : ""}</div>` : geenTeams}</div>`;
+  }
+};
+const geenTeams = `<p class="lead dim">Nog geen teams. Voeg ze toe in het menu.</p>`;
+const rang = t => 1 + S.teams.filter(x => x.p > t.p).length;
+// De volgorde ligt vast zolang dit scherm open is, alleen de rang verandert mee.
+function standHtml(titel) {
+  volgorde = volgorde || S.teams.map((_, n) => n).sort((a, b) => S.teams[b].p - S.teams[a].p);
+  return `<div class="mid punt"><h1>${titel}</h1>${volgorde.length ? `<ol class="stand ${volgorde.length > 4 ? "veel" : ""}" style="--rijen:${Math.ceil(volgorde.length / 2)}">${volgorde.map(n => { const t = S.teams[n]; return `<li><b class="rang">${rang(t)}</b><span>${esc(t.n)}</span><button data-a="min" data-n="${n}" aria-label="Punt eraf voor ${esc(t.n)}">${icoon("min")}</button><b>${t.p}</b><button class="go" data-a="plus" data-n="${n}" aria-label="Punt erbij voor ${esc(t.n)}">${icoon("plus")}</button></li>`; }).join("")}</ol>` : geenTeams}</div>`;
+}
+function voet(s) {
+  const knop = (a, tekst, klasse = "stil") => `<button class="${klasse}" data-a="${a}">${tekst}</button>`;
+  const balk = (links, rechts) => `<div class="voet"><div>${links}${schermKnoppen()}</div><p role="status">${esc(melding)}</p><div>${rechts}</div></div>`;
+  if (s.t === "home") return balk("", wissen ? `<button class="go" data-a="nul">Ja, alle scores op nul</button>${knop("wissen", "Nee")}` : knop("wissen", "Scores op nul"));
+  const rest = R() && STAPPEN[S.r][S.stap + 1];
+  const verder = s.t === "scores" ? "Terug naar de quiz" : s.t === "titel" ? "Start ronde" : s.t === "luister" ? "Nu opschrijven" : s.t === "schrijf" ? "Naar de onthulling" : s.f === 0 ? (s.t === "top10" ? "Toon nummer" : "Toon antwoord")
+    : s.t === "winnaar" ? "Naar het menu" : s.t === "punten" ? (rest ? "Naar de winnaar" : "Volgende ronde") : rest.t === "punten" ? "Naar de punten" : "Volgende";
+  return balk(s.t === "scores" ? "" : knop("home", "Menu") + (s.t === "punten" ? "" : knop("scores", "Scores")), (s.t === "scores" ? "" : knop("vorige", "Terug")) + knop("volgende", verder, "go"));
+}
+// Wat een schermlezer hoort. Een antwoord staat hier pas na de onthulling.
+function uitslag({t, x, f}) {
+  if (!f) return "";
+  if (t === "top10") return `Op ${x.p}: ${x.t} van ${x.a}`;
+  if (t === "mixer") return `${x.t} van ${x.a}`;
+  if (t === "hoger") return `${(x.a[2] < x.b[2] ? x.a : x.b)[0]} staat hoger`;
+  return `Antwoord ${x.goed}: ${x.k["ABCD".indexOf(x.goed)]}`;
+}
+function bewaar() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+// nieuw = een ander scherm, dan mogen dingen binnenkomen. Bij bijwerken blijft alles stil.
+function teken(nieuw = false) {
+  bewaar();
+  const s = scores ? {t: "scores"} : stap(), f = document.activeElement?.dataset;
+  app.className = klap ? "klap" : nieuw ? "vers" : "";
+  app.innerHTML = DIA[s.t](s) + voet(s);
+  if (f?.a) { // focus terug op dezelfde knop, anders op een buur of het scherm zelf
+    const zoek = n => document.querySelector(`[data-a="${f.a}"]${n === undefined ? "" : `[data-n="${n}"]`}`);
+    (zoek(f.n) || (f.a === "weg" && (zoek(f.n - 1) || document.querySelector("form input"))) || app).focus();
+  }
+  if (nieuw && !klap) document.querySelectorAll("[data-van]").forEach(e => window.FX?.tel?.(e, +e.dataset.van, +e.textContent, 700));
+  zeg(uitslag(s));
+  toonSpeelt(); tik();
+}
+naar(S.r, S.stap);
+</script>
+</body>
+</html>
