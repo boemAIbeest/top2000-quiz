@@ -5,9 +5,9 @@ const RONDES = [
  // p = positie, m = adres van de sample bij Apple (of url = volledig adres), start en duur = welk stuk je hoort
  {type:"top10", naam:"De top 10",
   kort:"Schrijf de tien hoogste nummers van dit jaar op. Daarna onthullen we ze van 10 naar 1.",
-  punten:"1 punt per goed nummer, een shotje per misser",
-  klein:"Verdeel de shotjes over je team, fris mag ook.",
-  schrijf:"Schrijf met je team de top 10 van 2026 op", schrijfKort:"De volgorde maakt niet uit.", tijd:180, items:[
+  opwarmer:true, punten:"Opwarmer: iedereen speelt voor zichzelf",
+  klein:"Er zijn nog geen teams en geen punten. Die komen vanaf ronde 2.",
+  schrijf:"Schrijf de top 10 van 2026 op", schrijfKort:"De volgorde maakt niet uit.", tijd:180, items:[
    {t:"Jolene",a:"Dolly Parton",p:10,url:"https://p.scdn.co/mp3-preview/dd703b76c54a7467f6a78861aa1500b541b7e6b8",start:8.9,duur:8.5,uit:.6},
    {t:"Wish You Were Here",a:"Pink Floyd",p:9,url:"https://p.scdn.co/mp3-preview/0edff8bd71d0208db995fe9aa54ed05b0cc2eaf9",start:1.9,duur:13.8,uit:.8},
    {t:"Stairway to Heaven",a:"Led Zeppelin",p:8,m:"AudioPreview211/v4/a2/e9/c8/a2e9c8fb-e282-9e9d-b5f9-d44fadb07e1e/mzaf_13939222705716798166"},

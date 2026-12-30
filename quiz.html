@@ -27,7 +27,7 @@ const R = () => RONDES[S.r];
 const STAPPEN = RONDES.map((r, n) => [
   {t: "titel"}, ...(r.type === "mixer" ? [{t: "luister"}] : []), ...(r.schrijf ? [{t: "schrijf"}] : []),
   ...r.items.flatMap((x, i) => r.type === "mixer" ? [{t: "mixer", x, i, f: 1}] : [{t: r.type, x, i, f: 0}, {t: r.type, x, i, f: 1}]),
-  {t: "punten"}, ...(n === RONDES.length - 1 ? [{t: "winnaar"}] : [])]);
+  ...(r.opwarmer ? [] : [{t: "punten"}]), ...(n === RONDES.length - 1 ? [{t: "winnaar"}] : [])]);
 if (!STAPPEN[S.r]?.[S.stap]) { S.r = -1; S.stap = 0; }
 const stap = () => S.r < 0 ? {t: "home"} : STAPPEN[S.r][S.stap];
 
@@ -230,7 +230,7 @@ function naar(r, n) {
   S.r = r; S.stap = n;
   klok = {over: heeftKlok() ? R().tijd * 1000 : 0, eind: 0};
   const s = stap();
-  if (s.t === "punten" && !S.klaar.includes(r)) S.klaar.push(r);
+  if (r >= 0 && (s.t === "punten" || R().opwarmer && n === STAPPEN[r].length - 1) && !S.klaar.includes(r)) S.klaar.push(r);
   bewaar();
   klap ? teken(true) : wissel(() => teken(true));
   scrollTo(0, 0);
@@ -243,7 +243,7 @@ function naar(r, n) {
 }
 const wissel = fn => window.FX?.overgang ? FX.overgang(fn) : fn();
 function toonScores() {
-  if (stap().t === "punten") return;
+  if (stap().t === "punten" || R()?.opwarmer) return;
   stopSpanning(); stil(); scores = !scores; volgorde = null; wissel(teken);
 }
 function volgende() {
@@ -340,7 +340,7 @@ const DIA = {
   titel: () => `<div class="kop"><b>Ronde ${S.r + 1} van ${RONDES.length}</b></div><div class="mid titel"><h1 class="${kopLetter(R().naam)} ${/\S{10}/.test(R().naam) ? "lang" : ""}">${esc(R().naam)}</h1><p class="lead">${esc(R().kort)}</p><p class="lead accent">${esc(R().punten)}</p>${R().klein ? `<p class="dim">${esc(R().klein)}</p>` : ""}</div>${plaat({label: S.r + 1, nu: S.r, klasse: "decor"})}`,
   schrijf: () => `${kop("")}<div class="mid schrijf"><h1 class="${kopLetter(R().schrijf)}">${esc(R().schrijf)}</h1><p class="lead">${esc(R().schrijfKort)}</p>${klokje}</div>`,
   top10: ({x, f, ...s}) => `${teller(s)}<div class="fin"><ol>${[...R().items].reverse().map(y => { const open = y.p > x.p || (y.p === x.p && f); return `<li class="${open ? "open" : ""} ${y.p === x.p ? "now" : ""}"><b>${y.p}</b><p>${open ? `${esc(y.t)}<small>${esc(y.a)}</small>` : ""}</p></li>`; }).join("")}</ol>
-    <aside data-clip="top-${x.p}">${plaat({label: x.p, nu: S.r})}<div>${f ? `<h2 class="${kopLetter(x.t)}">${esc(x.t)}</h2><p class="lead">Niet op je blaadje? Shotje!</p>` : `<h2>Welk nummer staat op ${x.p}?</h2>`}${speelKnop("top-" + x.p, "Speel sample")}</div></aside></div>`,
+    <aside data-clip="top-${x.p}">${plaat({label: x.p, nu: S.r})}<div>${f ? `<h2 class="${kopLetter(x.t)}">${esc(x.t)}</h2><p class="lead">${esc(x.a)}</p>` : `<h2>Welk nummer staat op ${x.p}?</h2>`}${speelKnop("top-" + x.p, "Speel sample")}</div></aside></div>`,
   luister: () => `${kop("")}<div class="mid schrijf"><h1>Pennen neer, luister goed!</h1><p class="lead">${R().items.length} liedjes in één minuut. Onthoud er zoveel mogelijk.</p>${klokje}</div>`,
   mixer: s => `${teller(s)}<ol class="titellijst">${R().items.map((y, i) => `<li class="${i <= s.i ? "open" : ""} ${i === s.i ? "now" : ""}"><b>${i + 1}</b>${i <= s.i ? `<p>${esc(y.t)}</p>` : ""}</li>`).join("")}</ol><div class="onder" data-clip="mixer-${s.i}">${speelKnop("mixer-" + s.i, "Speel dit stukje")}<button data-a="nogeens">Speel de mix nog eens</button><p class="lead">${esc(s.x.a)}${window.MIXER?.mist.includes(s.x.t) ? " (viel weg in de mix)" : ""}</p></div>`,
   hoger: ({x, f, ...s}) => `${teller(s)}<div class="duo">${[x.a, x.b].map(([t, a, p, key]) => `<section data-clip="${key}" class="${f && p === Math.min(x.a[2], x.b[2]) ? "win" : ""}"><div class="schuif">${plaat()}</div><div class="hoes">${f ? `<p class="shrik positie" data-van="2000">${p}</p>` : ""}<h2 class="${kopLetter(t)}">${esc(t)}</h2><p class="lead">${esc(a)}</p>${speelKnop(key, (typeof SAMPLES !== "undefined" && SAMPLES[key]?.knop) || "Speel refrein")}</div></section>`).join("")}</div>`,
@@ -371,8 +371,8 @@ function voet(s) {
   if (s.t === "home") return balk("", wissen ? `<button class="go" data-a="nul">Ja, alle scores op nul</button>${knop("wissen", "Nee")}` : knop("wissen", "Scores op nul"));
   const rest = R() && STAPPEN[S.r][S.stap + 1];
   const verder = s.t === "scores" ? "Terug naar de quiz" : s.t === "titel" ? "Start ronde" : s.t === "luister" ? "Nu opschrijven" : s.t === "schrijf" ? "Naar de onthulling" : s.f === 0 ? (s.t === "top10" ? "Toon nummer" : "Toon antwoord")
-    : s.t === "winnaar" ? "Naar het menu" : s.t === "punten" ? (rest ? "Naar de winnaar" : "Volgende ronde") : rest.t === "punten" ? "Naar de punten" : "Volgende";
-  return balk(s.t === "scores" ? "" : knop("home", "Menu") + (s.t === "punten" ? "" : knop("scores", "Scores")), (s.t === "scores" ? "" : knop("vorige", "Terug")) + knop("volgende", verder, "go"));
+    : s.t === "winnaar" ? "Naar het menu" : s.t === "punten" ? (rest ? "Naar de winnaar" : "Volgende ronde") : !rest ? "Volgende ronde" : rest.t === "punten" ? "Naar de punten" : "Volgende";
+  return balk(s.t === "scores" ? "" : knop("home", "Menu") + (s.t === "punten" || R()?.opwarmer ? "" : knop("scores", "Scores")), (s.t === "scores" ? "" : knop("vorige", "Terug")) + knop("volgende", verder, "go"));
 }
 // Wat een schermlezer hoort. Een antwoord staat hier pas na de onthulling.
 function uitslag({t, x, f}) {
